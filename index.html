@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CNH Digital — Detalhamento</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f0f0;min-height:100vh;color:#111}
+
+/* ── Topbar ── */
+.tb{background:#8abb6b;padding:env(safe-area-inset-top,0px) 0 0;position:sticky;top:0;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.tb-inner{padding:16px 20px 14px;display:flex;align-items:center;gap:12px}
+.tb h1{font-size:20px;font-weight:700;color:#fff;letter-spacing:-.01em}
+.tb .badge{background:rgba(255,255,255,.25);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+
+/* ── Card ── */
+.bk{background:#fff;margin-bottom:1px}
+.ct{text-align:center;padding:20px 16px 18px;border-bottom:1px solid #eee}
+.ct .title{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.ct .sub{font-size:12px;color:#888;letter-spacing:.08em;margin-top:3px;text-transform:uppercase}
+
+/* ── Foto ── */
+.pw{display:flex;justify-content:center;padding:20px 0 20px}
+.pf{width:138px;height:170px;border:2px solid #d0d0d0;border-radius:4px;overflow:hidden;background:#e8e8e8;display:flex;align-items:center;justify-content:center}
+.pf img{width:100%;height:100%;object-fit:cover}
+.pf .no-photo{font-size:60px;opacity:.4}
+
+/* ── Separador ── */
+.sp{height:8px;background:#f0f0f0}
+
+/* ── Rows ── */
+.section{background:#fff}
+.rw{padding:13px 20px 11px;border-bottom:1px solid #f0f0f0}
+.rw:last-child{border-bottom:none}
+.lb{font-size:11px;color:#8abb6b;font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+.vl{font-size:16px;color:#111;line-height:1.35}
+.vl.ul{text-decoration:underline}
+.vl.em{color:#ccc;font-style:italic}
+
+/* ── Footer ── */
+.footer{text-align:center;padding:28px 20px 40px;font-size:11px;color:#aaa;line-height:1.7}
+.footer .seal{font-size:28px;margin-bottom:6px}
+
+/* ── Loading / Error ── */
+.state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;padding:40px 20px;text-align:center}
+.state .icon{font-size:48px;margin-bottom:16px}
+.state h2{font-size:18px;font-weight:700;margin-bottom:8px;color:#333}
+.state p{font-size:13px;color:#888;line-height:1.6;max-width:280px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+(function(){
+
+  // ── Lê o hash da URL ──
+  function getPayload(){
+    var hash = window.location.hash || '';
+    // Aceita #transfer= ou #viewer=
+    var m = hash.match(/[#&](?:transfer|viewer)=([A-Za-z0-9+\/=_%-]+)/);
+    return m ? m[1] : null;
+  }
+
+  function decodePayload(raw){
+    try {
+      // URL-safe base64 → standard base64
+      var b64 = raw.replace(/-/g,'+').replace(/_/g,'/');
+      return JSON.parse(decodeURIComponent(escape(atob(b64))));
+    } catch(e) {
+      return null;
+    }
+  }
+
+  function row(label, value, underline){
+    var empty = !value || !String(value).trim();
+    var cls = 'vl' + (underline ? ' ul' : '') + (empty ? ' em' : '');
+    return '<div class="rw"><div class="lb">'+label+'</div><div class="'+cls+'">'+(empty ? '—' : String(value).trim())+'</div></div>';
+  }
+
+  function render(D){
+    var nasc = (D.nasc||'').indexOf(',')>-1 ? D.nasc.split(',')[0].trim() : (D.nasc||'');
+    var loc  = (D.loc||'').indexOf(',')>-1  ? D.loc.split(',')[0].trim()  : (D.loc||'');
+    var uf   = D.est || ((D.loc||'').indexOf(',')>-1 ? D.loc.split(',').pop().trim() : '');
+
+    var photoHtml = D.photoUrl
+      ? '<img src="'+D.photoUrl+'" alt="Foto">'
+      : '<div class="no-photo">👤</div>';
+
+    document.getElementById('app').innerHTML =
+      // Topbar
+      '<div class="tb"><div class="tb-inner"><h1>Detalhamento</h1><span class="badge">CNH Digital</span></div></div>'+
+
+      // Cabeçalho + foto
+      '<div class="bk">'+
+        '<div class="ct">'+
+          '<div class="title">CNH</div>'+
+          '<div class="sub">Carteira Nacional de Habilitação</div>'+
+        '</div>'+
+        '<div class="pw"><div class="pf">'+photoHtml+'</div></div>'+
+      '</div>'+
+
+      '<div class="sp"></div>'+
+
+      // Dados pessoais
+      '<div class="section">'+
+        row('Nome', D.nome)+
+        row('Nome Civil', D.nome)+
+        row('Doc. Identidade / Órg. Emissor / UF', D.rg, true)+
+        row('CPF', D.cpf)+
+        row('Data de Nascimento', nasc)+
+        row('Filiação — Pai', D.pai)+
+        row('Filiação — Mãe', D.mae)+
+        row('Nacionalidade', D.nac)+
+      '</div>'+
+
+      '<div class="sp"></div>'+
+
+      // Dados da habilitação
+      '<div class="section">'+
+        row('Categoria', D.cat)+
+        row('Nº Registro', D.reg, true)+
+        row('Validade', D.dv)+
+        row('1ª Habilitação', D.dh)+
+        row('Data de Emissão', D.de)+
+        row('Observações', D.obs)+
+        row('Local', loc)+
+        row('UF', uf)+
+        row('Número Validação CNH', D.esp, true)+
+        row('Número Formulário RENACH', D.ren, true)+
+      '</div>'+
+
+      // Footer
+      '<div class="footer">'+
+        '<div class="seal">🛡️</div>'+
+        '<div>Documento gerado pelo <strong>AlphaDocs</strong></div>'+
+        '<div>Dados conferidos digitalmente</div>'+
+      '</div>';
+  }
+
+  function showError(msg){
+    document.getElementById('app').innerHTML =
+      '<div class="state">'+
+        '<div class="icon">⚠️</div>'+
+        '<h2>Documento inválido</h2>'+
+        '<p>'+msg+'</p>'+
+      '</div>';
+  }
+
+  function showLoading(){
+    document.getElementById('app').innerHTML =
+      '<div class="state">'+
+        '<div class="icon">⏳</div>'+
+        '<h2>Carregando...</h2>'+
+        '<p>Aguarde enquanto os dados são carregados.</p>'+
+      '</div>';
+  }
+
+  // ── Main ──
+  showLoading();
+
+  var raw = getPayload();
+  if(!raw){
+    showError('Nenhum dado encontrado. Escaneie o QR code novamente ou acesse o link correto.');
+    return;
+  }
+
+  var D = decodePayload(raw);
+  if(!D || !D.nome){
+    showError('Os dados do documento estão corrompidos ou o link expirou.');
+    return;
+  }
+
+  render(D);
+
+})();
+</script>
+</body>
+</html>
