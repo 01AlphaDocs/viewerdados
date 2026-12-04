@@ -32,17 +32,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .vl.ul{text-decoration:underline}
 .vl.em{color:#ccc;font-style:italic;font-size:14px}
 
-.footer{text-align:center;padding:28px 20px 60px;font-size:11px;color:#aaa;line-height:1.8;border-top:1px solid #eee;margin-top:1px;background:#fff}
-.footer strong{color:#8abb6b}
-
 .state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;padding:40px 24px;text-align:center}
 .state .icon{font-size:52px;margin-bottom:16px}
 .state h2{font-size:18px;font-weight:700;margin-bottom:8px;color:#333}
 .state p{font-size:13px;color:#888;line-height:1.65;max-width:290px}
 .state .hint{font-size:11px;color:#bbb;margin-top:16px;padding:10px 14px;background:#f8f8f8;border-radius:8px;max-width:290px;word-break:break-all}
+
 </style>
 </head>
 <body>
+
+
 <div id="app"><div class="state"><div class="icon">⏳</div><h2>Carregando...</h2><p>Aguarde um instante.</p></div></div>
 
 <script>
@@ -53,7 +53,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   function decodePayload(raw){
     try{
       var b64 = raw.replace(/-/g,'+').replace(/_/g,'/');
-      // Pad
       while(b64.length % 4) b64 += '=';
       return JSON.parse(decodeURIComponent(escape(atob(b64))));
     }catch(e){ return null; }
@@ -133,16 +132,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
       '<div class="section">'+
         row('Número Validação CNH', D.esp, true)+
         row('Número Formulário RENACH', D.ren, true)+
-      '</div>'+
-
-      '<div class="footer">'+
-        '<div style="font-size:28px;margin-bottom:8px">🛡️</div>'+
-        'Documento gerado pelo <strong>AlphaDocs</strong><br>'+
-        'Dados conferidos digitalmente<br>'+
-        '<span style="font-size:10px;color:#ccc">Os dados ficam salvos neste dispositivo</span>'+
       '</div>';
 
-    // Remove hash da URL sem recarregar (para não expor dados na barra)
     if(window.history && window.history.replaceState){
       window.history.replaceState(null, '', window.location.pathname);
     }
@@ -159,29 +150,30 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   }
 
   // ── Main ──
-  var raw = getFromHash();
-
-  if(raw){
-    var D = decodePayload(raw);
-    if(D && D.nome){
-      saveLocal(D);   // persiste para recarregamentos futuros
-      render(D);
+  function init(){
+    var raw = getFromHash();
+    if(raw){
+      var D = decodePayload(raw);
+      if(D && D.nome){
+        saveLocal(D);
+        render(D);
+      } else {
+        showError('Os dados do link estão corrompidos.', raw.slice(0,60)+'...');
+      }
     } else {
-      showError('Os dados do link estão corrompidos.', raw.slice(0,60)+'...');
-    }
-  } else {
-    // Sem hash — tenta recuperar do localStorage
-    var saved = loadLocal();
-    if(saved && saved.nome){
-      render(saved);
-    } else {
-      showError(
-        'Nenhum dado encontrado. Escaneie o QR code do documento ou acesse o link correto.',
-        'Dica: o link deve conter #transfer= ou #viewer= com os dados.'
-      );
+      var saved = loadLocal();
+      if(saved && saved.nome){
+        render(saved);
+      } else {
+        showError(
+          'Nenhum dado encontrado. Escaneie o QR code do documento ou acesse o link correto.',
+          'Dica: o link deve conter #transfer= ou #viewer= com os dados.'
+        );
+      }
     }
   }
 
+  init();
 })();
 </script>
 </body>
